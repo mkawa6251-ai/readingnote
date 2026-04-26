@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>読書ノート</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Zen Maru Gothic', sans-serif;
+    background: #faf8fc;
+    min-height: 100vh;
+    color: #3d3560;
+  }
+
+  .app-header {
+    background: #f3f0f9;
+    border-bottom: 2px solid #d4ceee;
+    padding: 14px 24px 0;
+    display: flex;
+    align-items: flex-end;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 10px;
+    margin-right: 16px;
+    flex-shrink: 0;
+  }
+  .header-title h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #3d3560;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .tabs-wrapper {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    overflow-x: auto;
+    flex: 1;
+    scrollbar-width: thin;
+    scrollbar-color: #c4bee0 transparent;
+    padding-bottom: 3px;
+  }
+  .tabs-wrapper::-webkit-scrollbar { height: 4px; }
+  .tabs-wrapper::-webkit-scrollbar-track { background: transparent; }
+  .tabs-wrapper::-webkit-scrollbar-thumb { background: #c4bee0; border-radius: 2px; }
+  .tabs-wrapper::-webkit-scrollbar-thumb:hover { background: #8b7eb8; }
+  .tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px 10px;
+    background: #d4ceee;
+    border: 1.5px solid #c4bee0;
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: #6b5f99;
+    white-space: nowrap;
+    max-width: 180px;
+    transition: background 0.15s;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    position: relative;
+    bottom: -2px;
+  }
+  .tab:hover { background: #f3f0f9; }
+  .tab.active {
+    background: #faf8fc;
+    border-color: #d4ceee;
+    color: #3d3560;
+    font-weight: 700;
+    z-index: 2;
+  }
+  .tab-title { overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+  .tab[draggable="true"] { cursor: grab; }
+  .tab[draggable="true"]:active { cursor: grabbing; }
+  .tab.drag-over { outline: 2px dashed #8b7eb8; outline-offset: -2px; background: #f3f0f9; }
+  .tab.dragging { opacity: 0.35; }
+  .tab-close {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #c4bee0;
+    color: #fff;
+    font-size: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .tab-close:hover { background: #8b7eb8; }
+  .tab-add {
+    padding: 8px 14px 10px;
+    background: transparent;
+    border: 1.5px dashed #d4ceee;
+    border-bottom: none;
+    border-radius: 12px 12px 0 0;
+    cursor: pointer;
+    font-size: 18px;
+    color: #8b7eb8;
+    line-height: 1;
+    transition: background 0.15s;
+    position: relative;
+    bottom: -2px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+  }
+  .tab-add:hover { background: #f3f0f9; }
+
+  .main { max-width: 740px; margin: 0 auto; padding: 32px 24px 60px; }
+
+  .welcome { text-align: center; padding: 4rem 1rem; }
+  .welcome p { font-size: 15px; color: #6b5f99; margin-top: 16px; }
+  .welcome p.sub { font-size: 13px; color: #c4bee0; margin-top: 8px; }
+
+  .note-panel {
+    background: #fff;
+    border: 1.5px solid #d4ceee;
+    border-radius: 0 20px 20px 20px;
+    padding: 2rem;
+  }
+  .note-view h2 { font-size: 22px; font-weight: 700; color: #3d3560; margin-bottom: 6px; }
+  .note-view .author { font-size: 14px; color: #6b5f99; margin-bottom: 4px; }
+  .note-view .date { font-size: 12px; color: #c4bee0; }
+  .divider { border: none; border-top: 1px dashed #d4ceee; margin: 1.25rem 0; }
+  .section-label {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 700; color: #8b7eb8;
+    letter-spacing: 0.5px; margin-bottom: 8px; margin-top: 1.25rem;
+  }
+  .section-label:first-of-type { margin-top: 0; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #8b7eb8; display: inline-block; flex-shrink: 0; }
+
+  .highlight-box {
+    background: #f3f0f9;
+    border: 1px solid #d4ceee;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 14px; line-height: 1.9; color: #3d3560;
+  }
+  .note-body { font-size: 14px; line-height: 1.9; color: #3d3560; padding: 4px 0; }
+
+  .note-actions {
+    display: flex; gap: 8px; justify-content: flex-end;
+    margin-top: 1.5rem; padding-top: 1rem;
+    border-top: 1px dashed #d4ceee;
+  }
+
+  .form-label {
+    font-size: 12px; font-weight: 700; color: #8b7eb8;
+    margin-bottom: 5px; display: flex; align-items: center; gap: 5px;
+  }
+  .form-group { margin-bottom: 16px; }
+  .form-group input {
+    width: 100%; font-size: 14px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    border: 1.5px solid #d4ceee; border-radius: 12px;
+    padding: 10px 14px; color: #3d3560; background: #fff;
+    outline: none; transition: border-color 0.15s;
+  }
+  .form-group input:focus { border-color: #8b7eb8; }
+  .form-row { display: flex; gap: 12px; }
+  .form-row .form-group { flex: 1; }
+  .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1rem; }
+
+  /* ── リッチテキストエディタ ── */
+  .editor-wrap {
+    border: 1.5px solid #d4ceee;
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .editor-wrap:focus-within { border-color: #8b7eb8; }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 10px;
+    background: #f3f0f9;
+    border-bottom: 1px solid #d4ceee;
+    flex-wrap: wrap;
+  }
+  .toolbar-btn {
+    width: 30px; height: 28px;
+    border: none; border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    font-size: 13px; font-weight: 700;
+    color: #6b5f99;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.1s;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    flex-shrink: 0;
+  }
+  .toolbar-btn:hover { background: #e0dcf4; }
+  .toolbar-sep { width: 1px; height: 20px; background: #d4ceee; margin: 0 4px; flex-shrink: 0; }
+  .color-btn {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 2.5px solid #fff;
+    cursor: pointer;
+    outline: 1.5px solid #d4ceee;
+    transition: transform 0.1s;
+    flex-shrink: 0;
+  }
+  .color-btn:hover { transform: scale(1.2); outline-color: #8b7eb8; }
+  .color-label { font-size: 11px; color: #ada8cc; margin: 0 2px 0 4px; white-space: nowrap; }
+  .clear-btn {
+    border: none; border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    font-size: 11px;
+    color: #ada8cc;
+    padding: 0 6px; height: 28px;
+    transition: background 0.1s;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .clear-btn:hover { background: #e0dcf4; color: #6b5f99; }
+
+  .rich-editor {
+    min-height: 160px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    line-height: 1.8;
+    color: #3d3560;
+    outline: none;
+    background: #fff;
+  }
+  .rich-editor.short { min-height: 120px; }
+  .rich-editor:empty:before {
+    content: attr(data-placeholder);
+    color: #c4bee0;
+    pointer-events: none;
+  }
+
+  .btn-primary {
+    background: #8b7eb8; color: #fff; border: none;
+    border-radius: 20px; padding: 10px 24px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    transition: background 0.15s;
+  }
+  .btn-primary:hover { background: #6b5f99; }
+  .btn-secondary {
+    background: #fff; border: 1.5px solid #d4ceee;
+    border-radius: 20px; padding: 10px 18px;
+    font-size: 14px; cursor: pointer; color: #6b5f99;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    transition: background 0.15s;
+  }
+  .btn-secondary:hover { background: #f3f0f9; }
+  .btn-danger {
+    background: #fff; border: 1.5px solid #d4ceee;
+    border-radius: 20px; padding: 10px 16px;
+    font-size: 13px; cursor: pointer; color: #c4bee0;
+    font-family: 'Zen Maru Gothic', sans-serif;
+    transition: background 0.15s;
+  }
+  .btn-danger:hover { background: #f3f0f9; color: #8b7eb8; }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-title">
+    <svg width="38" height="34" viewBox="0 0 110 90" xmlns="http://www.w3.org/2000/svg">
+      <rect x="18" y="54" width="74" height="28" rx="4" fill="#f0ddd0" stroke="#6b3a2a" stroke-width="2"/>
+      <rect x="18" y="54" width="37" height="28" rx="4" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="2"/>
+      <line x1="55" y1="54" x2="55" y2="82" stroke="#6b3a2a" stroke-width="2"/>
+      <line x1="25" y1="62" x2="48" y2="62" stroke="#a0624a" stroke-width="1.5"/>
+      <line x1="25" y1="67" x2="48" y2="67" stroke="#a0624a" stroke-width="1.5"/>
+      <line x1="62" y1="62" x2="85" y2="62" stroke="#a0624a" stroke-width="1.5"/>
+      <line x1="62" y1="67" x2="85" y2="67" stroke="#a0624a" stroke-width="1.5"/>
+      <ellipse cx="55" cy="50" rx="22" ry="18" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="2"/>
+      <ellipse cx="36" cy="58" rx="8" ry="6" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="1.8"/>
+      <ellipse cx="74" cy="58" rx="8" ry="6" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="1.8"/>
+      <ellipse cx="55" cy="26" rx="18" ry="17" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="2"/>
+      <polygon points="40,14 35,2 46,10" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="2"/>
+      <polygon points="70,14 75,2 64,10" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="2"/>
+      <polygon points="40,13 37,5 45,10" fill="#f0c8b0"/>
+      <polygon points="70,13 73,5 65,10" fill="#f0c8b0"/>
+      <path d="M46 26 Q49 23 52 26" fill="none" stroke="#6b3a2a" stroke-width="2" stroke-linecap="round"/>
+      <path d="M58 26 Q61 23 64 26" fill="none" stroke="#6b3a2a" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="55" cy="30" rx="2.2" ry="1.6" fill="#6b3a2a"/>
+      <path d="M52 32 Q55 35 58 32" fill="none" stroke="#6b3a2a" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="44" cy="33" rx="4" ry="2.5" fill="#f0c8b0" opacity="0.9"/>
+      <ellipse cx="66" cy="33" rx="4" ry="2.5" fill="#f0c8b0" opacity="0.9"/>
+      <line x1="36" y1="29" x2="50" y2="31" stroke="#6b3a2a" stroke-width="1.2"/>
+      <line x1="36" y1="32" x2="50" y2="32" stroke="#6b3a2a" stroke-width="1.2"/>
+      <line x1="74" y1="29" x2="60" y2="31" stroke="#6b3a2a" stroke-width="1.2"/>
+      <line x1="74" y1="32" x2="60" y2="32" stroke="#6b3a2a" stroke-width="1.2"/>
+      <path d="M77 60 Q95 55 90 72 Q86 82 78 76" fill="none" stroke="#6b3a2a" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <h1>読書ノート</h1>
+  </div>
+  <div class="tabs-wrapper" id="tabs-wrapper"></div>
+  <button class="tab-add" id="btn-new" title="新しいノートを追加">＋</button>
+</header>
+
+<main class="main" id="main"></main>
+
+<script>
+const STORAGE_KEY = 'dokusho-note-tabs';
+let notes = [], activeId = null, editingId = null;
+
+const COLORS = [
+  { c: '#3d3560', label: '黒' },
+  { c: '#8b7eb8', label: 'むらさき' },
+  { c: '#c0397a', label: 'ピンク' },
+  { c: '#d4600a', label: 'オレンジ' },
+  { c: '#1e8a56', label: 'みどり' },
+  { c: '#1a6bbf', label: 'あお' },
+];
+
+function loadData() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (s) { const p = JSON.parse(s); notes = p.notes||[]; activeId = p.activeId||null; }
+  } catch(e) {}
+}
+function saveData() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({notes, activeId})); } catch(e) {}
+}
+function today() {
+  const d = new Date();
+  return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+}
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function newNote() {
+  return { id: Date.now(), title:'', author:'', date:today(), highlightHtml:'', noteHtml:'' };
+}
+
+function addNote() {
+  const note = newNote();
+  notes.push(note);
+  activeId = note.id; editingId = note.id;
+  saveData(); render(); scrollActiveTab();
+}
+function selectTab(id) { activeId=id; editingId=null; saveData(); render(); }
+function closeTab(id, e) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  if (!confirm('このノートを削除しますか？')) return;
+  notes = notes.filter(n => n.id!==id);
+  if (activeId===id) activeId = notes.length>0 ? notes[notes.length-1].id : null;
+  editingId=null; saveData(); render();
+}
+function startEdit(id) { editingId=id; activeId=id; render(); }
+function cancelEdit() {
+  const note = notes.find(n=>n.id===editingId);
+  if (note && !note.title && !note.highlightHtml && !note.noteHtml) {
+    notes = notes.filter(n=>n.id!==editingId);
+    activeId = notes.length>0 ? notes[notes.length-1].id : null;
+  }
+  editingId=null; saveData(); render();
+}
+function saveNote() {
+  const title = document.getElementById('f-title').value.trim();
+  const author = document.getElementById('f-author').value.trim();
+  const date = document.getElementById('f-date').value.trim();
+  const hEl = document.getElementById('f-highlight');
+  const nEl = document.getElementById('f-note');
+  const highlightHtml = hEl ? hEl.innerHTML : '';
+  const noteHtml = nEl ? nEl.innerHTML : '';
+  const hlText = hEl ? hEl.innerText.trim() : '';
+  const ntText = nEl ? nEl.innerText.trim() : '';
+  if (!title && !hlText && !ntText) { alert('タイトルか内容を入力してください'); return; }
+  const idx = notes.findIndex(n=>n.id===editingId);
+  if (idx>-1) notes[idx] = {...notes[idx], title, author, date, highlightHtml, noteHtml};
+  editingId=null; saveData(); render();
+}
+
+function fmt(cmd) { document.execCommand(cmd, false, null); }
+function applyColor(color) { document.execCommand('foreColor', false, color); }
+
+function toolbar() {
+  const colorBtns = COLORS.map(c =>
+    `<button class="color-btn" style="background:${c.c}" title="${c.label}" onmousedown="event.preventDefault();applyColor('${c.c}')"></button>`
+  ).join('');
+  return `<div class="toolbar">
+    <button class="toolbar-btn" title="太字" onmousedown="event.preventDefault();fmt('bold')"><b>B</b></button>
+    <button class="toolbar-btn" title="斜体" onmousedown="event.preventDefault();fmt('italic')"><i style="font-style:italic">I</i></button>
+    <button class="toolbar-btn" title="下線" onmousedown="event.preventDefault();fmt('underline')"><u>U</u></button>
+    <div class="toolbar-sep"></div>
+    <span class="color-label">文字色</span>
+    ${colorBtns}
+    <div class="toolbar-sep"></div>
+    <button class="clear-btn" onmousedown="event.preventDefault();fmt('removeFormat')">書式をクリア</button>
+  </div>`;
+}
+
+function scrollActiveTab() {
+  setTimeout(() => {
+    const el = document.querySelector('.tab.active');
+    if (el) el.scrollIntoView({behavior:'smooth', block:'nearest', inline:'nearest'});
+  }, 50);
+}
+
+function catSVG(w, h) {
+  return `<svg width="${w}" height="${h}" viewBox="0 0 110 90" xmlns="http://www.w3.org/2000/svg">
+    <rect x="18" y="54" width="74" height="28" rx="4" fill="#f0ddd0" stroke="#6b3a2a" stroke-width="2"/>
+    <rect x="18" y="54" width="37" height="28" rx="4" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="2"/>
+    <line x1="55" y1="54" x2="55" y2="82" stroke="#6b3a2a" stroke-width="2"/>
+    <line x1="25" y1="62" x2="48" y2="62" stroke="#a0624a" stroke-width="1.5"/>
+    <line x1="25" y1="67" x2="48" y2="67" stroke="#a0624a" stroke-width="1.5"/>
+    <line x1="62" y1="62" x2="85" y2="62" stroke="#a0624a" stroke-width="1.5"/>
+    <line x1="62" y1="67" x2="85" y2="67" stroke="#a0624a" stroke-width="1.5"/>
+    <ellipse cx="55" cy="50" rx="22" ry="18" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="2"/>
+    <ellipse cx="36" cy="58" rx="8" ry="6" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="1.8"/>
+    <ellipse cx="74" cy="58" rx="8" ry="6" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="1.8"/>
+    <ellipse cx="55" cy="26" rx="18" ry="17" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="2"/>
+    <polygon points="40,14 35,2 46,10" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="2"/>
+    <polygon points="70,14 75,2 64,10" fill="#fdf6f0" stroke="#6b3a2a" stroke-width="2"/>
+    <polygon points="40,13 37,5 45,10" fill="#f0c8b0"/>
+    <polygon points="70,13 73,5 65,10" fill="#f0c8b0"/>
+    <path d="M46 26 Q49 23 52 26" fill="none" stroke="#6b3a2a" stroke-width="2" stroke-linecap="round"/>
+    <path d="M58 26 Q61 23 64 26" fill="none" stroke="#6b3a2a" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="55" cy="30" rx="2.2" ry="1.6" fill="#6b3a2a"/>
+    <path d="M52 32 Q55 35 58 32" fill="none" stroke="#6b3a2a" stroke-width="1.6" stroke-linecap="round"/>
+    <ellipse cx="44" cy="33" rx="4" ry="2.5" fill="#f0c8b0" opacity="0.9"/>
+    <ellipse cx="66" cy="33" rx="4" ry="2.5" fill="#f0c8b0" opacity="0.9"/>
+    <path d="M77 60 Q95 55 90 72 Q86 82 78 76" fill="none" stroke="#6b3a2a" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
+
+let dragSrcId = null;
+
+function renderTabs() {
+  const wrapper = document.getElementById('tabs-wrapper');
+  wrapper.innerHTML = notes.map(note => {
+    const label = note.title || '新しいノート';
+    return `<div class="tab ${note.id===activeId?'active':''}"
+      draggable="true"
+      data-id="${note.id}"
+      onclick="selectTab(${note.id})"
+      ondragstart="onDragStart(event,${note.id})"
+      ondragover="onDragOver(event)"
+      ondragleave="onDragLeave(event)"
+      ondrop="onDrop(event,${note.id})"
+      ondragend="onDragEnd(event)">
+      <span class="tab-title" title="${esc(label)}">${esc(label)}</span>
+      <span class="tab-close" onclick="closeTab(${note.id},event)">×</span>
+    </div>`;
+  }).join('');
+}
+
+function onDragStart(e, id) {
+  dragSrcId = id;
+  e.dataTransfer.effectAllowed = 'move';
+  setTimeout(() => {
+    const el = e.target.closest('.tab');
+    if (el) el.classList.add('dragging');
+  }, 0);
+}
+
+function onDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const tab = e.target.closest('.tab');
+  if (tab && tab.dataset.id != dragSrcId) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('drag-over'));
+    tab.classList.add('drag-over');
+  }
+}
+
+function onDragLeave(e) {
+  const tab = e.target.closest('.tab');
+  if (tab) tab.classList.remove('drag-over');
+}
+
+function onDrop(e, targetId) {
+  e.preventDefault();
+  if (dragSrcId === null || dragSrcId === targetId) return;
+  const srcIdx = notes.findIndex(n => n.id === dragSrcId);
+  const tgtIdx = notes.findIndex(n => n.id === targetId);
+  if (srcIdx < 0 || tgtIdx < 0) return;
+  const moved = notes.splice(srcIdx, 1)[0];
+  notes.splice(tgtIdx, 0, moved);
+  saveData();
+  render();
+}
+
+function onDragEnd(e) {
+  dragSrcId = null;
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.remove('dragging');
+    t.classList.remove('drag-over');
+  });
+}
+
+function renderMain() {
+  const main = document.getElementById('main');
+  if (notes.length===0) {
+    main.innerHTML = `<div class="welcome">${catSVG(90,76)}<p>「＋」ボタンから最初のノートを書きましょう</p><p class="sub">本ごとにタブが増えていきます</p></div>`;
+    return;
+  }
+  const note = notes.find(n=>n.id===activeId);
+  if (!note) { main.innerHTML=''; return; }
+
+  if (editingId===note.id) {
+    main.innerHTML = `<div class="note-panel">
+      <div class="form-group">
+        <div class="form-label"><span class="dot"></span>タイトル</div>
+        <input id="f-title" placeholder="本のタイトルを入力" value="${esc(note.title)}">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <div class="form-label"><span class="dot"></span>著者名</div>
+          <input id="f-author" placeholder="著者名" value="${esc(note.author)}">
+        </div>
+        <div class="form-group">
+          <div class="form-label"><span class="dot"></span>書いた日付</div>
+          <input id="f-date" placeholder="例：2026年4月14日" value="${esc(note.date)}">
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="form-label"><span class="dot"></span>気になった箇所</div>
+        <div class="editor-wrap">
+          ${toolbar()}
+          <div id="f-highlight" class="rich-editor" contenteditable="true" data-placeholder="印象に残ったフレーズや場面を書き留めましょう…">${note.highlightHtml}</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <div class="form-label"><span class="dot"></span>感想</div>
+        <div class="editor-wrap">
+          ${toolbar()}
+          <div id="f-note" class="rich-editor short" contenteditable="true" data-placeholder="読んでどう感じたか、学んだこと、考えたことなど…">${note.noteHtml}</div>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-secondary" onclick="cancelEdit()">キャンセル</button>
+        <button class="btn-primary" onclick="saveNote()">保存する</button>
+      </div>
+    </div>`;
+  } else {
+    main.innerHTML = `<div class="note-panel note-view">
+      <h2>${esc(note.title)||'（タイトル未入力）'}</h2>
+      <div class="author">${esc(note.author)||'著者不明'}</div>
+      <div class="date">${esc(note.date)}</div>
+      ${note.highlightHtml ? `<hr class="divider"><div class="section-label"><span class="dot"></span>気になった箇所</div><div class="highlight-box">${note.highlightHtml}</div>` : ''}
+      ${note.noteHtml ? `<hr class="divider"><div class="section-label"><span class="dot"></span>感想</div><div class="note-body">${note.noteHtml}</div>` : ''}
+      <div class="note-actions">
+        <button class="btn-danger" onclick="closeTab(${note.id},event)">削除</button>
+        <button class="btn-secondary" onclick="startEdit(${note.id})">編集する</button>
+      </div>
+    </div>`;
+  }
+}
+
+function render() { renderTabs(); renderMain(); }
+
+document.getElementById('btn-new').addEventListener('click', addNote);
+
+// マウスホイールで横スクロール
+document.getElementById('tabs-wrapper').addEventListener('wheel', function(e) {
+  if (e.deltaY !== 0) {
+    e.preventDefault();
+    this.scrollLeft += e.deltaY;
+  }
+}, { passive: false });
+loadData();
+
+// 初回アクセス時のみデフォルト3タブを作成
+if (notes.length === 0) {
+  const t = Date.now();
+  notes = [
+    { id: t,     title: '', author: '', date: today(), highlightHtml: '', noteHtml: '' },
+    { id: t + 1, title: '', author: '', date: today(), highlightHtml: '', noteHtml: '' },
+    { id: t + 2, title: '', author: '', date: today(), highlightHtml: '', noteHtml: '' },
+  ];
+  activeId = notes[0].id;
+  saveData(); // データ保存（editingIdは保存しない）
+  editingId = notes[0].id; // render直前に編集状態をセット
+}
+
+render();
+</script>
+</body>
+</html>
